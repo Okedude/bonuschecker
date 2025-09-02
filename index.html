@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code-Eingabe</title>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --background-color: #0d1117;
+            --card-bg-color: #161b22;
+            --text-color: #e2e8f0;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+        }
+        
+        body {
+            font-family: var(--font-family);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            background-color: var(--card-bg-color);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--text-color);
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #code-input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 2px solid #2d333b;
+            background-color: #010409;
+            color: var(--text-color);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        #code-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+        }
+
+        #submit-btn {
+            padding: 12px 25px;
+            border: none;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #submit-btn:hover {
+            background-color: #2563eb;
+        }
+
+        #submit-btn:disabled {
+            background-color: #4b5563;
+            cursor: not-allowed;
+        }
+
+        .message-box {
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .message-box.success {
+            background-color: var(--success-color);
+        }
+
+        .message-box.error {
+            background-color: var(--error-color);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Bitte gib den Code ein</h1>
+        <div class="input-group">
+            <input type="text" id="code-input" placeholder="Code hier eingeben...">
+            <button id="submit-btn">Senden</button>
+        </div>
+        <div id="message" class="message-box"></div>
+    </div>
+
+    <script>
+        const correctCode = 'BDJFMUATOHNEWZ';
+        const maxAttempts = 3;
+        const attemptsKey = 'attemptCount';
+        const lastAttemptTimeKey = 'lastAttemptTime';
+        const hourlyResetInterval = 60 * 60 * 1000; // 1 Stunde in Millisekunden
+
+        const codeInput = document.getElementById('code-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const messageBox = document.getElementById('message');
+
+        function getAttemptsRemaining() {
+            const now = new Date().getTime();
+            const lastAttemptTime = localStorage.getItem(lastAttemptTimeKey);
+            let attempts = parseInt(localStorage.getItem(attemptsKey)) || 0;
+
+            if (lastAttemptTime && (now - parseInt(lastAttemptTime)) > hourlyResetInterval) {
+                // Reset attempts if an hour has passed
+                attempts = 0;
+                localStorage.setItem(attemptsKey, attempts);
+                localStorage.setItem(lastAttemptTimeKey, now);
+            } else if (!lastAttemptTime) {
+                localStorage.setItem(lastAttemptTimeKey, now);
+            }
+
+            return maxAttempts - attempts;
+        }
+
+        function displayMessage(text, type) {
+            messageBox.textContent = text;
+            messageBox.className = `message-box ${type}`;
+            messageBox.style.display = 'block';
+        }
+        
+        function updateAttemptsLeft() {
+             const attemptsLeft = getAttemptsRemaining();
+             if (attemptsLeft <= 0) {
+                 codeInput.disabled = true;
+                 submitBtn.disabled = true;
+                 displayMessage('3/3 Versuche verbraucht!', 'error');
+             } else {
+                 codeInput.disabled = false;
+                 submitBtn.disabled = false;
+                 // Hide message box if attempts are reset
+                 if (messageBox.style.display === 'block' && messageBox.textContent.startsWith('3/3')) {
+                     messageBox.style.display = 'none';
+                 }
+             }
+         }
+
+        submitBtn.addEventListener('click', () => {
+            const enteredCode = codeInput.value.toUpperCase().trim();
+            let attemptsUsed = parseInt(localStorage.getItem(attemptsKey)) || 0;
+
+            if (attemptsUsed >= maxAttempts) {
+                displayMessage('3/3 Versuche verbraucht!', 'error');
+                return;
+            }
+
+            if (enteredCode === correctCode) {
+                // Correct code
+                displayMessage('RICHTIG!', 'success');
+                // You can add logic here to prevent further attempts if needed
+                codeInput.disabled = true;
+                submitBtn.disabled = true;
+                localStorage.removeItem(attemptsKey); // Reset attempts on success
+                localStorage.removeItem(lastAttemptTimeKey);
+            } else {
+                // Incorrect code
+                attemptsUsed++;
+                localStorage.setItem(attemptsKey, attemptsUsed);
+                localStorage.setItem(lastAttemptTimeKey, new Date().getTime());
+                const attemptsLeft = maxAttempts - attemptsUsed;
+
+                if (attemptsLeft <= 0) {
+                    displayMessage('FALSCH! 3/3 Versuche verbraucht!', 'error');
+                    codeInput.disabled = true;
+                    submitBtn.disabled = true;
+                } else {
+                    displayMessage(`FALSCH! Noch ${attemptsLeft} Versuch${attemptsLeft > 1 ? 'e' : ''} übrig.`, 'error');
+                }
+            }
+        });
+
+        // Initial check on page load
+        updateAttemptsLeft();
+
+        // This function will be called every minute to check for an expired hour
+        // This makes sure the attempt count gets reset even if the user stays on the page for a long time without refreshing
+        setInterval(updateAttemptsLeft, 60 * 1000);
+    </script>
+
+</body>
+</html>
